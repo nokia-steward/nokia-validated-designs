@@ -1,0 +1,35 @@
+frr version 10.8.0-dev_git20260824
+frr defaults traditional
+hostname host9
+!
+route-map OWN_ROUTES_ONLY permit 10
+ match as-path EMPTY
+exit
+!
+router bgp 65001
+ no bgp ebgp-requires-policy
+ no bgp default ipv4-unicast
+ neighbor leafs-v4 peer-group
+ neighbor leafs-v4 remote-as 64512
+ neighbor leafs-v6 peer-group
+ neighbor leafs-v6 remote-as 64512
+ neighbor 10.99.91.1 peer-group leafs-v4
+ neighbor 10.99.92.1 peer-group leafs-v4
+ neighbor 3fff:10:99:91::1 peer-group leafs-v6
+ neighbor 3fff:10:99:92::1 peer-group leafs-v6
+ !
+ address-family ipv4 unicast
+  network 9.9.9.9/32
+  neighbor leafs-v4 activate
+  neighbor leafs-v4 route-map OWN_ROUTES_ONLY out
+ exit-address-family
+ !
+ address-family ipv6 unicast
+  network 2001:db8::9/128
+  neighbor leafs-v6 activate
+  neighbor leafs-v6 route-map OWN_ROUTES_ONLY out
+ exit-address-family
+exit
+!
+bgp as-path access-list EMPTY seq 5 permit ^$
+!

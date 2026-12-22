@@ -1,0 +1,359 @@
+# EVPN-VXLAN 
+name: 3-stage-evpn-vxlan-nvd-25
+
+topology:
+  groups:
+    switch:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux:25.10.5
+      startup-config: srl-configs/__clabNodeName__.cfg
+    host:
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool:latest
+    frr:
+      kind: linux
+      image: quay.io/frrouting/frr:master
+      binds:
+        - frr/__clabNodeName__:/etc/frr
+  nodes:
+    spine1:
+      type: ixr-h5-32d
+      group: switch
+    spine2:
+      type: ixr-h4
+      group: switch
+    spine3:
+      type: ixr-h4-32d
+      group: switch
+    spine4:
+      type: ixr-d4
+      group: switch
+    leaf1:
+      type: ixr-d5
+      group: switch
+    leaf2:
+      type: ixr-d5
+      group: switch
+    leaf3:
+      type: ixr-d4
+      group: switch
+    leaf4:
+      type: ixr-d4
+      group: switch
+    leaf5:
+      type: ixr-d3l
+      group: switch
+    leaf6:
+      type: ixr-d2l
+      group: switch
+    host1:
+      group: host
+      exec:
+        - ip link add bond0 type bond mode 802.3ad lacp_rate fast xmit_hash_policy layer2+3 min_links 1 miimon 100
+        - ip link set eth1 down
+        - ip link set eth2 down
+        - ip link set eth3 down
+        - ip link set eth4 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+        - ip link set eth3 master bond0
+        - ip link set eth4 master bond0
+        - ip link set bond0 up
+        - ip link set bond0 mtu 9000
+        - ip link add link bond0 name bond0.101 type vlan id 101
+        - ip link add link bond0 name bond0.102 type vlan id 102
+        - ip link add link bond0 name bond0.104 type vlan id 104
+        - ip link add link bond0 name bond0.201 type vlan id 201
+        - ip link set bond0.101 mtu 9000
+        - ip link set bond0.102 mtu 9000
+        - ip link set bond0.104 mtu 9000
+        - ip link set bond0.201 mtu 9000
+        - ip link set bond0.101 up
+        - ip link set bond0.102 up
+        - ip link set bond0.104 up
+        - ip link set bond0.201 up
+        - ip link add vrf1 type vrf table 111
+        - ip link add vrf2 type vrf table 121
+        - ip link set vrf1 up
+        - ip link set vrf2 up
+        - ip link set bond0.101 master vrf1
+        - ip link set bond0.102 master vrf1
+        - ip link set bond0.104 master vrf1
+        - ip link set bond0.201 master vrf2
+        - ip addr add 10.1.1.11/24 dev bond0.101
+        - ip addr add 10.1.2.11/24 dev bond0.102
+        - ip addr add 10.1.4.11/24 dev bond0.104
+        - ip addr add 10.2.1.11/24 dev bond0.201
+        - ip route add 0.0.0.0/0 vrf vrf1 nexthop via 10.1.1.1 dev bond0.101 nexthop via 10.1.2.1 dev bond0.102
+        - ip route add 0.0.0.0/0 vrf vrf2 nexthop via 10.2.1.1 dev bond0.201
+    host2:
+      group: host
+      exec:
+        - ip link add bond0 type bond mode balance-xor xmit_hash_policy layer2+3 min_links 1 miimon 100
+        - ip link set eth1 down
+        - ip link set eth2 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+        - ip link set bond0 up
+        - ip link set bond0 mtu 9000
+        - ip link add vrf1 type vrf table 111
+        - ip link set bond0 master vrf1
+        - ip link set vrf1 up
+        - ip addr add 10.1.2.12/24 dev bond0
+        - ip route add 0.0.0.0/0 vrf vrf1 nexthop via 10.1.2.1 dev bond0
+    host3:
+      group: host
+      exec:
+        - ip link add bond0 type bond mode 802.3ad lacp_rate fast xmit_hash_policy layer2+3 min_links 1 miimon 100
+        - ip link set eth1 down
+        - ip link set eth2 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+        - ip link set bond0 up
+        - ip link add link bond0 name bond0.101 type vlan id 101
+        - ip link add link bond0 name bond0.103 type vlan id 103
+        - ip link add link bond0 name bond0.202 type vlan id 202
+        - ip link add link bond0 name bond0.203 type vlan id 203
+        - ip link set bond0 mtu 9000
+        - ip link set bond0.101 mtu 9000
+        - ip link set bond0.103 mtu 9000
+        - ip link set bond0.202 mtu 9000
+        - ip link set bond0.203 mtu 9000
+        - ip link set bond0.101 up
+        - ip link set bond0.103 up
+        - ip link set bond0.202 up
+        - ip link set bond0.203 up
+        - ip link add vrf1 type vrf table 111
+        - ip link add vrf2 type vrf table 121
+        - ip link set vrf1 up
+        - ip link set vrf2 up
+        - ip link set bond0.101 master vrf1
+        - ip link set bond0.103 master vrf1
+        - ip link set bond0.202 master vrf2
+        - ip link set bond0.203 master vrf2
+        - ip addr add 10.1.1.13/24 dev bond0.101
+        - ip addr add 10.1.3.13/24 dev bond0.103
+        - ip addr add 10.2.2.13/24 dev bond0.202
+        - ip addr add 10.2.3.13/24 dev bond0.203
+        - ip route add 0.0.0.0/0 vrf vrf1 nexthop via 10.1.1.1 dev bond0.101 nexthop via 10.1.3.1 dev bond0.103
+        - ip route add 0.0.0.0/0 vrf vrf2 nexthop via 10.2.2.1 dev bond0.202 nexthop via 10.2.3.1 dev bond0.203
+    host4:
+      group: host
+      exec:
+        - ip link add bond0 type bond mode balance-xor xmit_hash_policy layer2+3 min_links 1 miimon 100
+        - ip link set eth1 down
+        - ip link set eth2 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+        - ip link set bond0 up
+        - ip link set bond0 mtu 9000
+        - ip link add vrf2 type vrf table 121
+        - ip link set bond0 master vrf2
+        - ip link set vrf2 up
+        - ip addr add 10.2.2.14/24 dev bond0
+        - ip route add 0.0.0.0/0 vrf vrf2 nexthop via 10.2.2.1 dev bond0
+    host5:
+      group: frr
+      exec:
+        - ip link set eth1 mtu 9000
+        - ip link set eth2 mtu 9000
+        - ip link set eth3 mtu 9000
+        - ip link set eth4 mtu 9000
+        - ip addr add 10.1.5.1/31 dev eth1
+        - ip addr add 10.1.5.3/31 dev eth2
+        - ip addr add 10.1.5.5/31 dev eth3
+        - ip addr add 10.1.5.7/31 dev eth4
+        - ip -6 addr add 3fff:10:1:5::1/127 dev eth1
+        - ip -6 addr add 3fff:10:1:5::3/127 dev eth2
+        - ip -6 addr add 3fff:10:1:5::5/127 dev eth3
+        - ip -6 addr add 3fff:10:1:5::7/127 dev eth4
+        - ip link add dummy1 type dummy
+        - ip link set dummy1 up
+        - ip addr add 5.5.5.5/32 dev dummy1
+        - ip -6 addr add 2001:db8::5/128 dev dummy1
+        - ip link set dummy1 mtu 9000
+        - ip link add dummy2 type dummy
+        - ip link set dummy2 up
+        - ip addr add 5.5.5.55/32 dev dummy2
+        - ip -6 addr add 2001:db8::55/128 dev dummy2
+        - ip link set dummy2 mtu 9000
+    host6:
+      group: frr
+      exec:
+        - ip link add bond0 type bond mode 802.3ad lacp_rate fast xmit_hash_policy layer2+3 min_links 1 miimon 100
+        - ip link set eth1 down
+        - ip link set eth2 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+        - ip link set bond0 up
+        - ip link set bond0 mtu 9000
+        - ip link add vrf1 type vrf table 111
+        - ip link add vrf2 type vrf table 121
+        - ip link set vrf1 up
+        - ip link set vrf2 up
+        - ip link set bond0 master vrf2
+        - ip link set eth3 up
+        - ip link set eth4 up
+        - ip link set eth3 mtu 9000
+        - ip link set eth4 mtu 9000
+        - ip link set eth3 master vrf1
+        - ip link set eth4 master vrf1
+        - ip -6 addr add 3fff:10:1:6::1/127 dev eth3
+        - ip -6 addr add 3fff:10:1:6::3/127 dev eth4
+        - ip addr add 10.2.4.16/24 dev bond0
+        - ip -6 addr add 3fff:10:2:4::16/64 dev bond0
+        - ip link add dummy11 type dummy
+        - ip link add dummy12 type dummy
+        - ip link set dummy11 master vrf1
+        - ip link set dummy12 master vrf2
+        - ip link set dummy11 up
+        - ip link set dummy12 up
+        - ip link set dummy11 mtu 9000
+        - ip link set dummy12 mtu 9000
+        - ip addr add 6.6.6.1/32 dev dummy11
+        - ip -6 addr add 2001:db8::6:1/128 dev dummy11
+        - ip addr add 6.6.6.2/32 dev dummy12
+        - ip -6 addr add 2001:db8::6:2/128 dev dummy12
+    host7:
+      group: host
+      exec:
+        - ip link set eth1 mtu 9000
+        - ip link add link eth1 name eth1.103 type vlan id 103
+        - ip link add link eth1 name eth1.104 type vlan id 104
+        - ip link add link eth1 name eth1.203 type vlan id 203
+        - ip link set eth1.103 up
+        - ip link set eth1.104 up
+        - ip link set eth1.203 up
+        - ip link set eth1.103 mtu 9000
+        - ip link set eth1.104 mtu 9000
+        - ip link set eth1.203 mtu 9000
+        - ip link add vrf1 type vrf table 111
+        - ip link add vrf2 type vrf table 121
+        - ip link set vrf1 up
+        - ip link set vrf2 up
+        - ip link set eth1.103 master vrf1
+        - ip link set eth1.104 master vrf1
+        - ip link set eth1.203 master vrf2
+        - ip addr add 10.1.3.17/24 dev eth1.103
+        - ip addr add 10.1.4.17/24 dev eth1.104
+        - ip addr add 10.2.3.17/24 dev eth1.203
+        - ip route add 0.0.0.0/0 vrf vrf1 nexthop via 10.1.3.1 dev eth1.103
+        - ip route add 0.0.0.0/0 vrf vrf2 nexthop via 10.2.3.1 dev eth1.203
+    host8:
+      group: host
+      exec:
+        - ip link set eth1 mtu 9000
+        - ip link add vrf-ss type vrf table 100
+        - ip link set eth1 master vrf-ss
+        - ip link set vrf-ss up
+        - ip link set eth1 up
+        - ip addr add 10.99.8.18/24 dev eth1
+        - ip -6 addr add 3fff:10:99:8::18/64 dev eth1
+        - ip route add 0.0.0.0/0 vrf vrf-ss nexthop via 10.99.8.1 dev eth1
+    host9:
+      group: frr
+      exec:
+        - ip link set eth1 mtu 9000
+        - ip link set eth1 up
+        - ip link set eth2 mtu 9000
+        - ip link set eth2 up
+        - ip addr add 10.99.91.19/24 dev eth1
+        - ip -6 addr add 3fff:10:99:91::19/64 dev eth1
+        - ip addr add 10.99.92.19/24 dev eth2
+        - ip -6 addr add 3fff:10:99:92::19/64 dev eth2
+        - ip link add dummy1 type dummy
+        - ip link set dummy1 mtu 9000
+        - ip link set dummy1 up
+        - ip addr add 9.9.9.9/32 dev dummy1
+        - ip -6 addr add 2001:db8::9/128 dev dummy1
+        - ip link add dummy2 type dummy
+        - ip link set dummy2 mtu 9000
+        - ip link set dummy2 up
+        - ip addr add 9.9.9.99/32 dev dummy2
+        - ip -6 addr add 2001:db8::99/128 dev dummy2
+    host10:
+      group: host
+      exec:
+        - ip link add bond0 type bond mode active-backup min_links 1 miimon 100
+        - ip link set eth1 down
+        - ip link set eth2 down
+        - ip link set eth3 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+        - ip link set eth3 master bond0
+        - ip link set eth1 type bond_slave prio 100
+        - ip link set eth2 type bond_slave prio 50
+        - ip link set eth3 type bond_slave prio 10
+        - ip link set bond0 type bond primary_reselect failure
+        - ip link set bond0 up
+        - ip link set bond0 mtu 9000
+        - ip link add link bond0 name bond0.101 type vlan id 101
+        - ip link add link bond0 name bond0.102 type vlan id 102
+        - ip link add link bond0 name bond0.104 type vlan id 104
+        - ip link set bond0.101 mtu 9000
+        - ip link set bond0.102 mtu 9000
+        - ip link set bond0.104 mtu 9000
+        - ip link set bond0.101 up
+        - ip link set bond0.102 up
+        - ip link set bond0.104 up
+        - ip link add vrf1 type vrf table 111
+        - ip link set vrf1 up
+        - ip link set bond0.101 master vrf1
+        - ip link set bond0.102 master vrf1
+        - ip link set bond0.104 master vrf1
+        - ip addr add 10.1.1.110/24 dev bond0.101
+        - ip addr add 10.1.2.110/24 dev bond0.102
+        - ip addr add 10.1.4.110/24 dev bond0.104
+        - ip route add 0.0.0.0/0 vrf vrf1 nexthop via 10.1.1.1 dev bond0.101 nexthop via 10.1.2.1 dev bond0.102
+    
+  links:
+    - endpoints: [ "spine1:ethernet-1/1", "leaf1:ethernet-1/29" ]
+    - endpoints: [ "spine1:ethernet-1/2", "leaf2:ethernet-1/29" ]
+    - endpoints: [ "spine1:ethernet-1/3", "leaf3:ethernet-1/29" ]
+    - endpoints: [ "spine1:ethernet-1/4", "leaf4:ethernet-1/29" ]
+    - endpoints: [ "spine1:ethernet-1/5", "leaf5:ethernet-1/29" ]
+    - endpoints: [ "spine1:ethernet-1/6", "leaf6:ethernet-1/49" ]
+    - endpoints: [ "spine2:ethernet-1/1", "leaf1:ethernet-1/30" ]
+    - endpoints: [ "spine2:ethernet-1/2", "leaf2:ethernet-1/30" ]
+    - endpoints: [ "spine2:ethernet-1/3", "leaf3:ethernet-1/30" ]
+    - endpoints: [ "spine2:ethernet-1/4", "leaf4:ethernet-1/30" ]
+    - endpoints: [ "spine2:ethernet-1/5", "leaf5:ethernet-1/30" ]
+    - endpoints: [ "spine2:ethernet-1/6", "leaf6:ethernet-1/50" ]
+    - endpoints: [ "spine3:ethernet-1/1", "leaf1:ethernet-1/31" ]
+    - endpoints: [ "spine3:ethernet-1/2", "leaf2:ethernet-1/31" ]
+    - endpoints: [ "spine3:ethernet-1/3", "leaf3:ethernet-1/31" ]
+    - endpoints: [ "spine3:ethernet-1/4", "leaf4:ethernet-1/31" ]
+    - endpoints: [ "spine3:ethernet-1/5", "leaf5:ethernet-1/31" ]
+    - endpoints: [ "spine3:ethernet-1/6", "leaf6:ethernet-1/51" ]
+    - endpoints: [ "spine4:ethernet-1/29", "leaf1:ethernet-1/32" ]
+    - endpoints: [ "spine4:ethernet-1/30", "leaf2:ethernet-1/32" ]
+    - endpoints: [ "spine4:ethernet-1/31", "leaf3:ethernet-1/32" ]
+    - endpoints: [ "spine4:ethernet-1/32", "leaf4:ethernet-1/32" ]
+    - endpoints: [ "spine4:ethernet-1/1", "leaf5:ethernet-1/32" ]
+    - endpoints: [ "spine4:ethernet-1/2", "leaf6:ethernet-1/52" ]
+
+    - endpoints: [ "leaf1:ethernet-1/1", "host1:eth1" ]
+    - endpoints: [ "leaf2:ethernet-1/1", "host1:eth2" ]
+    - endpoints: [ "leaf3:ethernet-1/1", "host1:eth3" ]
+    - endpoints: [ "leaf4:ethernet-1/1", "host1:eth4" ]
+    - endpoints: [ "leaf1:ethernet-1/2", "host2:eth1" ]
+    - endpoints: [ "leaf2:ethernet-1/2", "host2:eth2" ]
+    - endpoints: [ "leaf3:ethernet-1/2", "host3:eth1" ]
+    - endpoints: [ "leaf4:ethernet-1/2", "host3:eth2" ]
+    - endpoints: [ "leaf5:ethernet-1/1", "host4:eth1" ]
+    - endpoints: [ "leaf6:ethernet-1/1", "host4:eth2" ]
+    - endpoints: [ "leaf1:ethernet-1/3", "host5:eth1" ]
+    - endpoints: [ "leaf2:ethernet-1/3", "host5:eth2" ]
+    - endpoints: [ "leaf3:ethernet-1/3", "host5:eth3" ]
+    - endpoints: [ "leaf4:ethernet-1/3", "host5:eth4" ]
+    - endpoints: [ "leaf5:ethernet-1/2", "host6:eth1" ]
+    - endpoints: [ "leaf6:ethernet-1/2", "host6:eth2" ]
+    - endpoints: [ "leaf5:ethernet-1/5", "host6:eth3" ]
+    - endpoints: [ "leaf6:ethernet-1/5", "host6:eth4" ]
+    - endpoints: [ "leaf5:ethernet-1/3", "host7:eth1" ]
+    - endpoints: [ "leaf6:ethernet-1/3", "host8:eth1" ]
+    - endpoints: [ "leaf5:ethernet-1/4", "host9:eth1" ]
+    - endpoints: [ "leaf6:ethernet-1/4", "host9:eth2" ]
+    - endpoints: [ "leaf1:ethernet-1/4", "host10:eth1" ]
+    - endpoints: [ "leaf2:ethernet-1/4", "host10:eth2" ]
+    - endpoints: [ "leaf3:ethernet-1/4", "host10:eth3" ]
